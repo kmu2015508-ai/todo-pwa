@@ -1,264 +1,48 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="theme-color" content="#2563EB">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="할 일 매니저">
-    <title>할 일 매니저</title>
+            <!-- 상단 앱 바 (Material You 스타일) -->
+            <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 pt-[calc(env(safe-area-inset-top)+10px)] pb-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button id="backBtn" type="button" class="hidden w-9 h-9 -ml-1.5 rounded-full items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="뒤로가기">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"></path>
+                            </svg>
+                        </button>
+                        <h1 id="headerTitle" class="text-xl font-bold text-slate-900 tracking-tight truncate">할 일</h1>
+                    </div>
 
-    <!-- 인라인 SVG 파비콘 및 애플 터치 아이콘 -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%232563EB'/%3E%3Cpath d='M56 98l26 26 54-56' fill='none' stroke='%23FFFFFF' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%232563EB'/%3E%3Cpath d='M56 98l26 26 54-56' fill='none' stroke='%23FFFFFF' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Pretendard 폰트 -->
-    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
-
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Pretendard', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        * {
-            -webkit-tap-highlight-color: transparent;
-            box-sizing: border-box;
-        }
-
-        html, body {
-            margin: 0;
-            padding: 0;
-            background-color: #E2E8F0;
-            color: #0F172A;
-            overscroll-behavior-y: contain;
-        }
-
-        /* 모바일 앱 프레임: 데스크톱에서는 480px 중앙 정렬, 모바일에서는 풀 블리드 */
-        .app-shell {
-            max-width: 480px;
-            min-height: 100dvh;
-            margin: 0 auto;
-            background-color: #F1F5F9;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.18);
-        }
-
-        /* Safe Area 패딩 */
-        .safe-top {
-            padding-top: max(env(safe-area-inset-top), 0px);
-        }
-        .safe-bottom {
-            padding-bottom: max(env(safe-area-inset-bottom), 8px);
-        }
-
-        /* 스크롤바 숨김 */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-
-        /* 바텀 시트 트랜지션 */
-        .sheet-backdrop {
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.24s ease;
-        }
-        .sheet-backdrop.open {
-            opacity: 1;
-            pointer-events: auto;
-        }
-        .sheet-panel {
-            transform: translateY(100%);
-            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .sheet-backdrop.open .sheet-panel {
-            transform: translateY(0);
-        }
-
-        /* 체크박스 팝 애니메이션 */
-        @keyframes checkPop {
-            0% { transform: scale(0.82); }
-            55% { transform: scale(1.16); }
-            100% { transform: scale(1); }
-        }
-        .animate-check-pop {
-            animation: checkPop 0.22s ease-out forwards;
-        }
-
-        /* 아코디언 전환 */
-        .accordion-wrap {
-            display: grid;
-            grid-template-rows: 1fr;
-            transition: grid-template-rows 0.25s ease, opacity 0.2s ease;
-            opacity: 1;
-        }
-        .accordion-wrap.collapsed {
-            grid-template-rows: 0fr;
-            opacity: 0;
-        }
-        .accordion-inner {
-            overflow: hidden;
-        }
-
-        /* 토스트 메시지 */
-        .toast {
-            transform: translate(-50%, 16px);
-            opacity: 0;
-            pointer-events: none;
-            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .toast.show {
-            transform: translate(-50%, 0);
-            opacity: 1;
-        }
-    </style>
-</head>
-<body class="font-sans antialiased">
-
-    <div class="app-shell">
-        <!-- 상단 고정 앱 바 -->
-        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 safe-top">
-            <div class="px-4 h-14 flex items-center justify-between gap-2">
-                <!-- 좌측: 뒤로가기(프로젝트 상세일 때) + 타이틀 -->
-                <div class="flex items-center gap-2 min-w-0">
-                    <button id="backBtn" type="button" class="hidden w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="뒤로가기">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"></path>
-                        </svg>
-                    </button>
-                    <h1 id="headerTitle" class="text-lg font-bold text-slate-900 tracking-tight truncate">할 일</h1>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- 섹터 색 강조 / 상태 색 강조 토글 -->
+                        <button id="colorModeToggleBtn" type="button" class="h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 border transition active:scale-95" title="색상 강조 모드 전환">
+                            <span id="colorModeDot" class="w-2 h-2 rounded-full bg-blue-600"></span>
+                            <span id="colorModeLabel">섹터 색</span>
+                        </button>
+                        <!-- 제목순 정렬 방향 토글 (A-Z / Z-A) -->
+                        <button id="sortOrderToggleBtn" type="button" class="h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1 border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition active:scale-95" title="제목순 정렬 방향 전환">
+                            <span id="sortOrderLabel">가나다↑</span>
+                        </button>
+                        <!-- 검색 버튼 -->
+                        <button id="searchToggleBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="검색">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
-
-                <!-- 우측: 색상 테마 토글 + 검색 토글 -->
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="colorModeToggleBtn" type="button" class="h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 border transition active:scale-95" title="색상 강조 모드 전환">
-                        <span id="colorModeDot" class="w-2 h-2 rounded-full bg-blue-600"></span>
-                        <span id="colorModeLabel">섹터 색</span>
-                    </button>
-                    <button id="searchToggleBtn" type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="검색">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 확장형 검색 바 -->
-            <div id="searchBarWrap" class="hidden px-4 pb-3">
-                <div class="relative flex items-center">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"></path>
-                    </svg>
-                    <input
-                        id="searchInput"
-                        type="text"
-                        placeholder="할 일, 프로젝트, 카테고리 검색..."
-                        class="w-full h-10 pl-10 pr-9 rounded-xl bg-slate-100 text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:bg-white transition"
-                    >
-                    <button id="clearSearchBtn" type="button" class="hidden absolute right-2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600" aria-label="검색어 지우기">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-                        </svg>
-                    </button>
-                </div>
-            </div>
-        </header>
-
-        <!-- 메인 스크롤 영역 -->
-        <main id="mainContent" class="flex-1 overflow-y-auto px-4 pt-4 pb-28 space-y-5">
-            <!-- JS에서 현재 탭/뷰에 맞게 렌더링 -->
-        </main>
-
-        <!-- 플로팅 액션 버튼 (FAB) -->
-        <button
-            id="fabAddBtn"
-            type="button"
-            aria-label="새 할 일 추가"
-            class="fixed z-30 right-4 bottom-20 w-14 h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white shadow-lg shadow-blue-600/35 flex items-center justify-center transition"
-            style="right: max(16px, calc(50% - 240px + 16px)); bottom: calc(76px + env(safe-area-inset-bottom));"
-        >
-            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"></path>
-            </svg>
-        </button>
-
-        <!-- 하단 네비게이션 바 (3개 탭) -->
-        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 safe-bottom">
-            <div class="grid grid-cols-3 h-16">
-                <button type="button" data-tab="tasks" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] transition">
-                    <span class="nav-pill px-4 py-1 rounded-full transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </span>
-                    <span class="text-[11px] font-semibold">할 일</span>
-                </button>
-                <button type="button" data-tab="projects" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] transition">
-                    <span class="nav-pill px-4 py-1 rounded-full transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"></path>
-                        </svg>
-                    </span>
-                    <span class="text-[11px] font-semibold">프로젝트</span>
-                </button>
-                <button type="button" data-tab="categories" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] transition">
-                    <span class="nav-pill px-4 py-1 rounded-full transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"></path>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"></path>
-                        </svg>
-                    </span>
-                    <span class="text-[11px] font-semibold">카테고리</span>
-                </button>
-            </div>
-        </nav>
-    </div>
-
-    <!-- 할 일 추가 / 수정 바텀 시트 -->
-    <div id="taskSheet" class="sheet-backdrop fixed inset-0 z-50 bg-slate-900/45 flex items-end justify-center">
-        <div class="sheet-panel w-full max-w-[480px] bg-white rounded-t-3xl shadow-2xl safe-bottom max-h-[90dvh] flex flex-col">
-            <!-- 드래그 핸들 -->
-            <div class="pt-3 pb-1 flex justify-center">
-                <div class="w-10 h-1 rounded-full bg-slate-300"></div>
-            </div>
-
-            <div class="px-5 py-3 flex items-center justify-between border-b border-slate-100">
-                <div class="flex items-center gap-2">
-                    <h2 id="sheetTitle" class="text-base font-bold text-slate-900">새 할 일 추가</h2>
-                    <span id="continuousBadge" class="inline-flex items-center gap-1 text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">
-                        연속 입력 유지됨
-                    </span>
-                </div>
-                <button id="closeSheetBtn" type="button" class="w-9 h-9 -mr-2 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition" aria-label="닫기">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
-            </div>
-
-            <form id="taskForm" class="p-5 space-y-5 overflow-y-auto">
-                <input type="hidden" id="editTaskId">
-
-                <!-- 할 일 제목 -->
-                <div>
-                    <label for="taskTextInput" class="block text-xs font-bold text-slate-500 mb-1.5">할 일 내용</label>
+                    <!-- 할 일 제목 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="taskTextInput" class="block text-xs font-bold text-slate-500">할 일 내용</label>
+                            <span class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">추가·수정 시 제목순 자동정렬</span>
+                        </div>
+                        <input
+                            id="taskTextInput"
+                            type="text"
+                            placeholder="무엇을 해야 하나요?"
+                            autocomplete="off"
+                            class="w-full h-12 px-4 rounded-2xl bg-slate-50 border border-slate-200 text-[15px] font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition"
+                        >
+                        <p id="taskFormError" class="hidden text-xs font-medium text-rose-500 mt-1.5">할 일 내용을 입력해 주세요.</p>
+                    </div>
                     <input
                         id="taskTextInput"
                         type="text"
@@ -270,892 +54,203 @@
                 </div>
 
                 <!-- 카테고리 선택 칩 -->
-                <div>
-                    <label class="block text-xs font-bold text-slate-500 mb-2">카테고리 (구분)</label>
-                    <div id="sheetCategoryChips" class="flex flex-wrap gap-2"></div>
-                </div>
-
-                <!-- 프로젝트 입력 (자동완성 지원) -->
-                <div>
-                    <label for="taskProjectInput" class="block text-xs font-bold text-slate-500 mb-1.5">프로젝트 (선택)</label>
-                    <div class="relative flex items-center">
-                        <span class="absolute left-3.5 text-slate-400 font-bold text-sm">#</span>
-                        <input
-                            id="taskProjectInput"
-                            type="text"
-                            list="projectDatalist"
-                            placeholder="예: Q1 서비스 개편, 집 정리"
-                            autocomplete="off"
-                            class="w-full h-11 pl-8 pr-10 rounded-2xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:bg-white focus:border-blue-500 transition"
-                        >
-                        <button id="clearProjectBtn" type="button" class="hidden absolute right-2 w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600" aria-label="프로젝트 지우기">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-                            </svg>
-                        </button>
-                    </div>
-                    <datalist id="projectDatalist"></datalist>
-                </div>
-
-                <!-- 액션 버튼 -->
-                <div class="flex items-center gap-2.5 pt-2">
-                    <button id="deleteTaskBtn" type="button" class="hidden h-12 px-4 rounded-2xl bg-rose-50 text-rose-600 font-bold text-sm hover:bg-rose-100 active:scale-[0.98] transition shrink-0">
-                        삭제
-                    </button>
-                    <button id="submitTaskBtn" type="submit" class="flex-1 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-[15px] shadow-md shadow-blue-600/25 transition">
-                        할 일 추가하기
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- 토스트 알림 -->
-    <div id="toast" class="toast fixed left-1/2 bottom-24 z-50 px-4 py-2.5 rounded-full bg-slate-900/90 text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
-
-    <script>
-        // ==========================================
-        // 1. 동적 Web App Manifest 생성 (Android Chrome PWA 설치 지원)
-        // ==========================================
-        (function registerDynamicManifest() {
-            try {
-                const iconSvg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='44' fill='%232563EB'/><path d='M56 98l26 26 54-56' fill='none' stroke='%23FFFFFF' stroke-width='18' stroke-linecap='round' stroke-linejoin='round'/></svg>`;
-                const iconUrl = `data:image/svg+xml,${encodeURIComponent(iconSvg)}`;
-                const manifest = {
-                    name: '할 일 매니저',
-                    short_name: '할 일',
-                    description: '카테고리와 프로젝트로 정리하는 스마트 할 일 관리 앱',
-                    start_url: '.',
-                    display: 'standalone',
-                    background_color: '#F1F5F9',
-                    theme_color: '#2563EB',
-                    orientation: 'portrait',
-                    icons: [
-                        { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                        { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                    ]
-                };
-                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
-                const manifestUrl = URL.createObjectURL(blob);
-                const link = document.createElement('link');
-                link.rel = 'manifest';
-                link.href = manifestUrl;
-                document.head.appendChild(link);
-            } catch (err) {
-                console.warn('Manifest 등록 실패:', err);
-            }
-        })();
-
-        // ==========================================
-        // 2. 상수 & 초기 데이터
-        // ==========================================
+<!-- ... existing code ... -->
         const STORAGE_KEYS = {
             tasks: 'todo_pwa_tasks_v1',
             categories: 'todo_pwa_categories_v1',
             lastContext: 'todo_pwa_last_context_v1',
-            colorMode: 'todo_pwa_color_mode_v1'
+            colorMode: 'todo_pwa_color_mode_v1',
+            sortOrder: 'todo_pwa_sort_order_v1'
         };
-
-        const DEFAULT_CATEGORIES = [
-            { name: '업무',   color: '#2563EB', isDefault: true },
-            { name: '집안일', color: '#D97706', isDefault: true },
-            { name: '개인',   color: '#7C3AED', isDefault: true },
-            { name: '기타',   color: '#475569', isDefault: true }
-        ];
-
-        const PALETTE_COLORS = [
-            '#2563EB', '#0284C7', '#0D9488', '#16A34A',
-            '#D97706', '#EA580C', '#E11D48', '#7C3AED', '#475569'
-        ];
-
-        // ==========================================
-        // 3. 상태(State)
-        // ==========================================
-        let tasks = [];
-        let categories = [];
-        let activeTab = 'tasks';            // 'tasks' | 'projects' | 'categories'
-        let selectedCategoryFilter = '전체'; // '전체' 또는 카테고리명
-        let selectedProjectDetail = null;   // 프로젝트 상세 뷰일 때 프로젝트명
+// ... existing code ... -->
         let colorMode = 'sector';           // 'sector' (섹터 색 강조) | 'status' (상태 색 강조)
+        let sortDirection = 'asc';          // 'asc' (제목 A-Z / 가나다↑) | 'desc' (제목 Z-A / 하타가↓)
         let searchQuery = '';
         let isSearchOpen = false;
         let isCompletedOpen = true;
-
-        // 연속 입력 유지용
-        let lastCategory = '업무';
-        let lastProject = '';
-        let sheetSelectedCategory = '업무';
-        let newCategoryColor = '#0D9488';
-
-        // ==========================================
-        // 4. DOM 캐싱
-        // ==========================================
-        const headerTitle = document.getElementById('headerTitle');
-        const backBtn = document.getElementById('backBtn');
+<!-- ... existing ... -->
         const colorModeToggleBtn = document.getElementById('colorModeToggleBtn');
         const colorModeDot = document.getElementById('colorModeDot');
         const colorModeLabel = document.getElementById('colorModeLabel');
+        const sortOrderToggleBtn = document.getElementById('sortOrderToggleBtn');
+        const sortOrderLabel = document.getElementById('sortOrderLabel');
         const searchToggleBtn = document.getElementById('searchToggleBtn');
-        const searchBarWrap = document.getElementById('searchBarWrap');
-        const searchInput = document.getElementById('searchInput');
-        const clearSearchBtn = document.getElementById('clearSearchBtn');
-        const mainContent = document.getElementById('mainContent');
-        const fabAddBtn = document.getElementById('fabAddBtn');
-        const bottomNavBtns = document.querySelectorAll('.bottom-nav-btn');
-
-        // 바텀 시트
-        const taskSheet = document.getElementById('taskSheet');
-        const sheetTitle = document.getElementById('sheetTitle');
-        const continuousBadge = document.getElementById('continuousBadge');
-        const closeSheetBtn = document.getElementById('closeSheetBtn');
-        const taskForm = document.getElementById('taskForm');
-        const editTaskId = document.getElementById('editTaskId');
-        const taskTextInput = document.getElementById('taskTextInput');
-        const taskFormError = document.getElementById('taskFormError');
-        const sheetCategoryChips = document.getElementById('sheetCategoryChips');
-        const taskProjectInput = document.getElementById('taskProjectInput');
-        const clearProjectBtn = document.getElementById('clearProjectBtn');
-        const projectDatalist = document.getElementById('projectDatalist');
-        const deleteTaskBtn = document.getElementById('deleteTaskBtn');
-        const submitTaskBtn = document.getElementById('submitTaskBtn');
-        const toastEl = document.getElementById('toast');
-
-        let toastTimer = null;
-
-        // ==========================================
-        // 5. 유틸 & 저장소 함수
-        // ==========================================
-        function showToast(msg) {
-            toastEl.textContent = msg;
-            toastEl.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
-        }
-
-        function hexToRgba(hex, alpha) {
-            const clean = hex.replace('#', '');
-            const r = parseInt(clean.substring(0, 2), 16);
-            const g = parseInt(clean.substring(2, 4), 16);
-            const b = parseInt(clean.substring(4, 6), 16);
-            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        }
-
-        function getCategoryColor(name) {
-            const found = categories.find(c => c.name === name);
-            return found ? found.color : '#475569';
-        }
-
-        function escapeHtml(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-
-        function loadData() {
+<!-- ... existing ... -->
             try {
-                const savedCats = localStorage.getItem(STORAGE_KEYS.categories);
-                categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
-                if (!Array.isArray(categories) || categories.length === 0) {
-                    categories = [...DEFAULT_CATEGORIES];
-                }
-            } catch {
-                categories = [...DEFAULT_CATEGORIES];
-            }
-
-            try {
-                const savedTasks = localStorage.getItem(STORAGE_KEYS.tasks);
-                if (savedTasks) {
-                    tasks = JSON.parse(savedTasks);
-                } else {
-                    const now = Date.now();
-                    tasks = [
-                        { id: 's1', text: '메인 화면 와이어프레임 피드백 반영', completed: false, category: '업무', project: 'Q1 서비스 개편', createdAt: now - 60000 },
-                        { id: 's2', text: 'API 명세서 검토 및 백엔드 팀 공유', completed: false, category: '업무', project: 'Q1 서비스 개편', createdAt: now - 50000 },
-                        { id: 's3', text: '경쟁사 앱 벤치마킹 자료 정리', completed: true, category: '업무', project: 'Q1 서비스 개편', createdAt: now - 40000 },
-                        { id: 's4', text: '안방 및 거실 겨울 이불 세탁', completed: false, category: '집안일', project: '집 정리', createdAt: now - 30000 },
-                        { id: 's5', text: '분리수거 및 음식물 쓰레기 배출', completed: true, category: '집안일', project: '집 정리', createdAt: now - 20000 },
-                        { id: 's6', text: '아침 러닝 5km 뛰기', completed: false, category: '개인', project: '건강 루틴', createdAt: now - 10000 }
-                    ];
-                    saveTasks();
-                }
-            } catch {
-                tasks = [];
-            }
-
-            try {
-                const savedCtx = localStorage.getItem(STORAGE_KEYS.lastContext);
-                if (savedCtx) {
-                    const ctx = JSON.parse(savedCtx);
-                    lastCategory = ctx.lastCategory || categories[0].name;
-                    lastProject = ctx.lastProject || '';
-                }
-            } catch {}
-
-            try {
-                const savedMode = localStorage.getItem(STORAGE_KEYS.colorMode);
-                if (savedMode === 'sector' || savedMode === 'status') {
-                    colorMode = savedMode;
+                const savedSortOrder = localStorage.getItem(STORAGE_KEYS.sortOrder);
+                if (savedSortOrder === 'asc' || savedSortOrder === 'desc') {
+                    sortDirection = savedSortOrder;
                 }
             } catch {}
 
             if (!categories.some(c => c.name === lastCategory)) {
                 lastCategory = categories[0].name;
             }
+            sortTasksByTitle();
         }
-
-        function saveTasks() {
-            try { localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(tasks)); } catch {}
-        }
-        function saveCategories() {
-            try { localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(categories)); } catch {}
-        }
-        function saveLastContext() {
-            try {
-                localStorage.setItem(STORAGE_KEYS.lastContext, JSON.stringify({ lastCategory, lastProject }));
-            } catch {}
-        }
+// ... existing ... -->
         function saveColorMode() {
             try { localStorage.setItem(STORAGE_KEYS.colorMode, colorMode); } catch {}
         }
-
-        function getProjectStats() {
-            const map = new Map();
-            tasks.forEach(t => {
-                const name = (t.project || '').trim();
-                if (!name) return;
-                if (!map.has(name)) {
-                    map.set(name, { name, total: 0, active: 0, completed: 0, cats: new Set() });
-                }
-                const stat = map.get(name);
-                stat.total++;
-                if (t.completed) stat.completed++;
-                else stat.active++;
-                stat.cats.add(t.category);
-            });
-            return Array.from(map.values()).sort((a, b) => b.active - a.active || a.name.localeCompare(b.name, 'ko'));
+        function saveSortOrder() {
+            try { localStorage.setItem(STORAGE_KEYS.sortOrder, sortDirection); } catch {}
         }
 
-        // ==========================================
-        // 6. 핵심 컴포넌트 생성
-        // ==========================================
-        function createTaskCard(item) {
-            const catColor = getCategoryColor(item.category);
-            const stripColor = colorMode === 'sector'
-                ? catColor
-                : (item.completed ? '#10B981' : '#2563EB');
+        function compareTitles(aText, bText) {
+            const left = (aText || '').trim();
+            const right = (bText || '').trim();
+            const primary = left.localeCompare(right, ['ko', 'en'], { numeric: true, sensitivity: 'base' });
+            if (primary !== 0) {
+                return sortDirection === 'asc' ? primary : -primary;
+            }
+            return left.localeCompare(right, ['ko', 'en'], { numeric: true });
+        }
 
-            const card = document.createElement('div');
-            card.className = `relative flex items-center gap-3 pl-4 pr-3 py-3.5 rounded-2xl border overflow-hidden transition active:scale-[0.99] cursor-pointer ${
-                item.completed
-                    ? 'bg-slate-50/90 border-slate-200/70'
-                    : 'bg-white border-slate-200/80 shadow-sm'
-            }`;
-
-            // 좌측 4px 컬러 스트립
-            const strip = document.createElement('span');
-            strip.className = 'absolute left-0 top-0 bottom-0 w-1';
-            strip.style.backgroundColor = stripColor;
-            if (item.completed && colorMode === 'sector') strip.style.opacity = '0.45';
-            card.appendChild(strip);
-
-            // 체크박스 버튼 (44px 터치 타깃 확보)
-            const checkBtn = document.createElement('button');
-            checkBtn.type = 'button';
-            checkBtn.setAttribute('aria-label', item.completed ? '미완료로 변경' : '완료로 표시');
-            checkBtn.className = 'w-11 h-11 -m-2.5 flex items-center justify-center shrink-0 rounded-full';
-            checkBtn.innerHTML = item.completed
-                ? `<span class="w-6 h-6 rounded-full bg-emerald-500 text-white flex items-center justify-center animate-check-pop shadow-sm">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"></path></svg>
-                   </span>`
-                : `<span class="w-6 h-6 rounded-full border-2 border-slate-300 bg-white"></span>`;
-            checkBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                item.completed = !item.completed;
-                saveTasks();
-                render();
-                showToast(item.completed ? '완료 처리되었습니다' : '진행 중으로 되돌렸습니다');
+        function sortTasksByTitle() {
+            tasks = [...tasks].sort((a, b) => {
+                if (Boolean(a.completed) !== Boolean(b.completed)) {
+                    return a.completed ? 1 : -1;
+                }
+                const titleCmp = compareTitles(a.text, b.text);
+                if (titleCmp !== 0) return titleCmp;
+                return (b.createdAt || 0) - (a.createdAt || 0);
             });
-
-            // 내용 영역
-            const content = document.createElement('div');
-            content.className = 'flex-1 min-w-0';
-
-            const title = document.createElement('p');
-            title.className = `text-[15px] leading-snug break-words ${
-                item.completed ? 'line-through text-slate-400 font-normal' : 'text-slate-900 font-semibold'
-            }`;
-            title.textContent = item.text;
-
-            const meta = document.createElement('div');
-            meta.className = 'flex flex-wrap items-center gap-1.5 mt-1.5';
-
-            // 카테고리 배지
-            const catBadge = document.createElement('span');
-            catBadge.className = 'inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full';
-            if (item.completed) {
-                catBadge.style.backgroundColor = '#E2E8F0';
-                catBadge.style.color = '#64748B';
+        }
+// ... existing ... -->
+            // 색상 모드 토글 버튼 스타일
+            if (colorMode === 'sector') {
+                colorModeToggleBtn.className = 'h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 border bg-blue-50 text-blue-700 border-blue-200 transition active:scale-95';
+                colorModeDot.className = 'w-2 h-2 rounded-full bg-blue-600';
+                colorModeLabel.textContent = '섹터 색';
             } else {
-                catBadge.style.backgroundColor = hexToRgba(catColor, 0.12);
-                catBadge.style.color = catColor;
-            }
-            catBadge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${item.completed ? '#94A3B8' : catColor}"></span>${escapeHtml(item.category)}`;
-            meta.appendChild(catBadge);
-
-            // 프로젝트 태그
-            if (item.project && item.project.trim() && selectedProjectDetail === null) {
-                const projTag = document.createElement('span');
-                projTag.className = `text-[11px] font-medium px-2 py-0.5 rounded-md ${
-                    item.completed ? 'bg-slate-200/70 text-slate-400' : 'bg-slate-100 text-slate-600'
-                }`;
-                projTag.textContent = `# ${item.project.trim()}`;
-                meta.appendChild(projTag);
+                colorModeToggleBtn.className = 'h-8 px-2.5 rounded-full text-[11px] font-semibold flex items-center gap-1.5 border bg-emerald-50 text-emerald-700 border-emerald-200 transition active:scale-95';
+                colorModeDot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+                colorModeLabel.textContent = '상태 색';
             }
 
-            content.appendChild(title);
-            content.appendChild(meta);
-
-            card.appendChild(checkBtn);
-            card.appendChild(content);
-
-            // 카드 탭 시 수정 바텀 시트 열기
-            card.addEventListener('click', () => openTaskSheet(item));
-            return card;
+            // 제목순 정렬 방향 라벨
+            sortOrderLabel.textContent = sortDirection === 'asc' ? '가나다↑' : '가나다↓';
+            sortOrderToggleBtn.title = sortDirection === 'asc'
+                ? '현재 제목 오름차순(A-Z) · 탭하여 내림차순(Z-A)'
+                : '현재 제목 내림차순(Z-A) · 탭하여 오름차순(A-Z)';
         }
-
-        function createTaskSections(filteredTasks) {
-            const wrapper = document.createElement('div');
-            wrapper.className = 'space-y-6';
-
-            const activeItems = filteredTasks.filter(t => !t.completed);
-            const completedItems = filteredTasks.filter(t => t.completed);
-
-            // 1. 진행 중 섹션
-            const activeSec = document.createElement('section');
-            activeSec.className = 'space-y-2.5';
-            activeSec.innerHTML = `
-                <div class="flex items-center justify-between px-1">
-                    <div class="flex items-center gap-2">
-                        <h2 class="text-sm font-bold text-slate-800">진행 중</h2>
-                        <span class="text-xs font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">${activeItems.length}</span>
-                    </div>
-                </div>
-            `;
-            const activeList = document.createElement('div');
-            activeList.className = 'space-y-2.5';
-            if (activeItems.length === 0) {
-                activeList.innerHTML = `
-                    <div class="bg-white/70 border border-dashed border-slate-300 rounded-2xl py-8 px-4 text-center">
-                        <p class="text-sm font-semibold text-slate-600">진행 중인 할 일이 없습니다</p>
-                        <p class="text-xs text-slate-400 mt-1">우측 하단 + 버튼을 눌러 새 할 일을 추가해 보세요.</p>
-                    </div>
-                `;
-            } else {
-                activeItems.forEach(item => activeList.appendChild(createTaskCard(item)));
-            }
-            activeSec.appendChild(activeList);
-            wrapper.appendChild(activeSec);
-
-            // 2. 완료됨 섹션 (아코디언)
-            const compSec = document.createElement('section');
-            compSec.className = 'space-y-2.5';
-
-            const compHeader = document.createElement('div');
-            compHeader.className = 'flex items-center justify-between px-1';
-
-            const toggleBtn = document.createElement('button');
-            toggleBtn.type = 'button';
-            toggleBtn.className = 'flex items-center gap-2 py-1 text-left';
-            toggleBtn.innerHTML = `
-                <svg class="w-4 h-4 text-slate-400 transition-transform duration-200 ${isCompletedOpen ? '' : '-rotate-90'}" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"></path>
-                </svg>
-                <h2 class="text-sm font-bold text-slate-500">완료됨</h2>
-                <span class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">${completedItems.length}</span>
-            `;
-            toggleBtn.addEventListener('click', () => {
-                isCompletedOpen = !isCompletedOpen;
-                render();
-            });
-
-            const clearBtn = document.createElement('button');
-            clearBtn.type = 'button';
-            clearBtn.className = 'text-xs font-semibold text-slate-400 hover:text-rose-600 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition disabled:opacity-40 disabled:pointer-events-none';
-            clearBtn.textContent = '완료 항목 정리';
-            clearBtn.disabled = completedItems.length === 0;
-            clearBtn.addEventListener('click', () => {
-                const idsToRemove = new Set(completedItems.map(t => t.id));
-                tasks = tasks.filter(t => !idsToRemove.has(t.id));
-                saveTasks();
-                render();
-                showToast(`완료된 할 일 ${idsToRemove.size}개를 정리했습니다`);
-            });
-
-            compHeader.appendChild(toggleBtn);
-            compHeader.appendChild(clearBtn);
-            compSec.appendChild(compHeader);
-
-            const accWrap = document.createElement('div');
-            accWrap.className = `accordion-wrap ${isCompletedOpen ? '' : 'collapsed'}`;
-            const accInner = document.createElement('div');
-            accInner.className = 'accordion-inner space-y-2.5 pt-0.5';
-
-            if (completedItems.length === 0) {
-                accInner.innerHTML = `<p class="text-xs text-slate-400 text-center py-5">아직 완료한 할 일이 없습니다.</p>`;
-            } else {
-                completedItems.forEach(item => accInner.appendChild(createTaskCard(item)));
-            }
-            accWrap.appendChild(accInner);
-            compSec.appendChild(accWrap);
-            wrapper.appendChild(compSec);
-
-            return wrapper;
-        }
-
-        // ==========================================
-        // 7. 탭별 화면 렌더링
-        // ==========================================
-        function renderTasksView() {
-            // 상단 카테고리 필터 칩
-            const chipRow = document.createElement('div');
-            chipRow.className = 'flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4';
-
-            const allNames = ['전체', ...categories.map(c => c.name)];
-            allNames.forEach(name => {
-                const isSelected = selectedCategoryFilter === name;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `h-9 px-3.5 rounded-full text-xs font-bold shrink-0 flex items-center gap-1.5 border transition ${
-                    isSelected
-                        ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-                }`;
-                if (name !== '전체') {
-                    const dotColor = getCategoryColor(name);
-                    btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${isSelected ? '#FFFFFF' : dotColor}"></span>${escapeHtml(name)}`;
-                } else {
-                    btn.textContent = '전체';
-                }
-                btn.addEventListener('click', () => {
-                    selectedCategoryFilter = name;
-                    if (name !== '전체') {
-                        lastCategory = name;
-                        saveLastContext();
-                    }
-                    render();
-                });
-                chipRow.appendChild(btn);
-            });
-            mainContent.appendChild(chipRow);
-
-            // 필터 적용
-            const q = searchQuery.trim().toLowerCase();
-            const filtered = tasks.filter(t => {
-                if (selectedCategoryFilter !== '전체' && t.category !== selectedCategoryFilter) return false;
-                if (q) {
-                    return t.text.toLowerCase().includes(q)
-                        || (t.project || '').toLowerCase().includes(q)
-                        || t.category.toLowerCase().includes(q);
-                }
-                return true;
-            });
-
-            mainContent.appendChild(createTaskSections(filtered));
-        }
-
-        function renderProjectsView() {
-            if (selectedProjectDetail) {
-                const q = searchQuery.trim().toLowerCase();
-                const filtered = tasks.filter(t => {
-                    if ((t.project || '').trim() !== selectedProjectDetail) return false;
-                    if (q) {
-                        return t.text.toLowerCase().includes(q) || t.category.toLowerCase().includes(q);
-                    }
-                    return true;
-                });
-                const doneCount = filtered.filter(t => t.completed).length;
-                const total = filtered.length;
-                const percent = total === 0 ? 0 : Math.round((doneCount / total) * 100);
-
-                // 프로젝트 요약 카드
-                const summary = document.createElement('div');
-                summary.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-2.5';
-                summary.innerHTML = `
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-slate-500">프로젝트 진행률</span>
-                        <span class="text-sm font-extrabold text-blue-600">${percent}% (${doneCount}/${total})</span>
-                    </div>
-                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full rounded-full transition-all duration-500 ${percent === 100 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${percent}%"></div>
-                    </div>
-                `;
-                mainContent.appendChild(summary);
-                mainContent.appendChild(createTaskSections(filtered));
-                return;
-            }
-
-            // 프로젝트 목록 카드
-            const projects = getProjectStats().filter(p =>
-                !searchQuery.trim() || p.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
-            );
-
-            if (projects.length === 0) {
-                mainContent.innerHTML = `
-                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 py-12 px-6 text-center">
-                        <p class="text-sm font-bold text-slate-700">등록된 프로젝트가 없습니다</p>
-                        <p class="text-xs text-slate-400 mt-1.5">할 일을 추가할 때 프로젝트 이름을 입력하면 자동으로 생성됩니다.</p>
-                    </div>
-                `;
-                return;
-            }
-
-            const list = document.createElement('div');
-            list.className = 'space-y-3';
-            projects.forEach(p => {
-                const percent = p.total === 0 ? 0 : Math.round((p.completed / p.total) * 100);
-                const dots = Array.from(p.cats).map(c =>
-                    `<span class="w-2.5 h-2.5 rounded-full ring-2 ring-white" style="background:${getCategoryColor(c)}" title="${escapeHtml(c)}"></span>`
-                ).join('');
-
-                const card = document.createElement('button');
-                card.type = 'button';
-                card.className = 'w-full text-left bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm hover:border-blue-300 active:scale-[0.99] transition space-y-3';
-                card.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="text-[15px] font-bold text-slate-900 truncate"># ${escapeHtml(p.name)}</p>
-                            <div class="flex items-center gap-2 mt-1.5">
-                                <div class="flex -space-x-1">${dots}</div>
-                                <span class="text-xs text-slate-400 font-medium">${p.completed}/${p.total} 완료</span>
-                            </div>
-                        </div>
-                        <span class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${
-                            p.active > 0 ? 'bg-blue-50 text-blue-700' : 'bg-emerald-50 text-emerald-700'
-                        }">
-                            ${p.active > 0 ? `${p.active} 남음` : '모두 완료'}
-                        </span>
-                    </div>
-                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div class="h-full rounded-full transition-all duration-500 ${p.active === 0 ? 'bg-emerald-500' : 'bg-blue-600'}" style="width:${percent}%"></div>
-                    </div>
-                `;
-                card.addEventListener('click', () => {
-                    selectedProjectDetail = p.name;
-                    lastProject = p.name;
-                    saveLastContext();
-                    render();
-                });
-                list.appendChild(card);
-            });
-            mainContent.appendChild(list);
-        }
-
-        function renderCategoriesView() {
-            // 1. 새 카테고리 추가 카드
-            const addCard = document.createElement('section');
-            addCard.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3';
-            addCard.innerHTML = `<h2 class="text-sm font-bold text-slate-800">새 카테고리 추가</h2>`;
-
-            const form = document.createElement('form');
-            form.className = 'space-y-3';
-            form.innerHTML = `
-                <div class="flex gap-2">
-                    <input id="newCatInput" type="text" placeholder="예: 운동, 독서, 재테크" autocomplete="off" class="flex-1 h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:bg-white focus:border-blue-500">
-                    <button type="submit" class="h-11 px-4 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700 active:scale-95 transition shrink-0">추가</button>
-                </div>
-            `;
-
-            const palette = document.createElement('div');
-            palette.className = 'flex items-center gap-2 flex-wrap';
-            PALETTE_COLORS.forEach(hex => {
-                const cBtn = document.createElement('button');
-                cBtn.type = 'button';
-                cBtn.className = `w-7 h-7 rounded-full transition-transform ${
-                    newCategoryColor === hex ? 'ring-2 ring-offset-2 ring-slate-900 scale-110' : 'opacity-80'
-                }`;
-                cBtn.style.backgroundColor = hex;
-                cBtn.addEventListener('click', () => {
-                    newCategoryColor = hex;
-                    render();
-                });
-                palette.appendChild(cBtn);
-            });
-            form.appendChild(palette);
-
-            form.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const name = form.querySelector('#newCatInput').value.trim();
-                if (!name) return showToast('카테고리 이름을 입력해 주세요');
-                if (categories.some(c => c.name === name)) return showToast('이미 존재하는 카테고리입니다');
-                categories.push({ name, color: newCategoryColor, isDefault: false });
-                saveCategories();
-                lastCategory = name;
-                saveLastContext();
-                render();
-                showToast(`'${name}' 카테고리가 추가되었습니다`);
-            });
-
-            addCard.appendChild(form);
-            mainContent.appendChild(addCard);
-
-            // 2. 등록된 카테고리 목록
-            const listCard = document.createElement('section');
-            listCard.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-2.5';
-            listCard.innerHTML = `<h2 class="text-sm font-bold text-slate-800 mb-1">등록된 카테고리</h2>`;
-
-            categories.forEach(cat => {
-                const count = tasks.filter(t => t.category === cat.name).length;
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50';
-                row.innerHTML = `
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-3.5 h-3.5 rounded-full" style="background:${cat.color}"></span>
-                        <span class="text-sm font-semibold text-slate-800">${escapeHtml(cat.name)}</span>
-                        <span class="text-xs text-slate-400">${count}개</span>
-                    </div>
-                `;
-                if (!cat.isDefault) {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.className = 'text-xs font-bold text-rose-500 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition';
-                    delBtn.textContent = '삭제';
-                    delBtn.addEventListener('click', () => {
-                        categories = categories.filter(c => c.name !== cat.name);
-                        if (selectedCategoryFilter === cat.name) selectedCategoryFilter = '전체';
-                        if (lastCategory === cat.name) {
-                            lastCategory = categories[0]?.name || '기타';
-                            saveLastContext();
-                        }
-                        saveCategories();
-                        render();
-                        showToast(`'${cat.name}' 카테고리를 삭제했습니다`);
-                    });
-                    row.appendChild(delBtn);
-                } else {
-                    const tag = document.createElement('span');
-                    tag.className = 'text-[11px] font-semibold text-slate-400';
-                    tag.textContent = '기본';
-                    row.appendChild(tag);
-                }
-                listCard.appendChild(row);
-            });
-            mainContent.appendChild(listCard);
-
-            // 3. 안드로이드 홈 화면 추가 가이드
-            const guideCard = document.createElement('section');
-            guideCard.className = 'bg-blue-50/90 border border-blue-200/80 rounded-2xl p-4 space-y-2';
-            guideCard.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs font-bold">앱</span>
-                    <h2 class="text-sm font-bold text-blue-900">안드로이드 홈 화면에 추가하기</h2>
-                </div>
+// ... existing ... -->
+            // 3. 안드로이드 홈 화면 추가 안내
+            const pwaCard = document.createElement('section');
+            pwaCard.className = 'bg-blue-50/90 border border-blue-200/80 rounded-2xl p-4 space-y-1.5';
+            pwaCard.innerHTML = `
+                <p class="text-xs font-bold text-blue-900">안드로이드 홈 화면에 추가</p>
                 <p class="text-xs text-blue-800/90 leading-relaxed">
-                    크롬 우측 상단 <strong>⋮ 메뉴 → 홈 화면에 추가</strong>를 누르면 일반 안드로이드 앱처럼 아이콘이 생성되고 전체 화면으로 실행됩니다.
+                    GitHub Pages HTTPS 주소로 연 뒤 Chrome 우측 상단 <strong>⋮ → 홈 화면에 추가</strong>를 누르면 앱 아이콘으로 실행됩니다.
                 </p>
             `;
-            mainContent.appendChild(guideCard);
-        }
+            mainContent.appendChild(pwaCard);
 
-        function renderHeaderAndNav() {
-            // 상단 타이틀 & 뒤로가기
-            if (activeTab === 'projects' && selectedProjectDetail) {
-                headerTitle.textContent = `# ${selectedProjectDetail}`;
-                backBtn.classList.remove('hidden');
-            } else {
-                backBtn.classList.add('hidden');
-                const titleMap = { tasks: '할 일', projects: '프로젝트', categories: '카테고리' };
-                headerTitle.textContent = titleMap[activeTab];
-            }
+            // 4. JSON 백업 및 복원 (GitHub Pages 업데이트 안전망)
+            const backupCard = document.createElement('section');
+            backupCard.className = 'bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-2.5';
+            backupCard.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-slate-800">데이터 백업 및 복원</h2>
+                    <span class="text-[11px] font-medium text-slate-400">JSON</span>
+                </div>
+            `;
 
-            // 색상 모드 토글 스타일
-            if (colorMode === 'sector') {
-                colorModeToggleBtn.className = 'h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 border border-slate-200 bg-white text-slate-700 transition active:scale-95';
-                colorModeDot.style.backgroundColor = '#D97706';
-                colorModeLabel.textContent = '섹터 색 강조';
-            } else {
-                colorModeToggleBtn.className = 'h-8 px-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 border border-blue-200 bg-blue-50 text-blue-700 transition active:scale-95';
-                colorModeDot.style.backgroundColor = '#2563EB';
-                colorModeLabel.textContent = '상태 색 강조';
-            }
+            const backupGrid = document.createElement('div');
+            backupGrid.className = 'grid grid-cols-2 gap-2';
 
-            // 하단 탭 활성 상태
-            bottomNavBtns.forEach(btn => {
-                const isActive = btn.dataset.tab === activeTab;
-                const pill = btn.querySelector('.nav-pill');
-                if (isActive) {
-                    btn.className = 'bottom-nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] text-blue-600 transition';
-                    pill.className = 'nav-pill px-4 py-1 rounded-full bg-blue-100 text-blue-700 transition';
-                } else {
-                    btn.className = 'bottom-nav-btn flex flex-col items-center justify-center gap-1 min-h-[44px] text-slate-500 transition';
-                    pill.className = 'nav-pill px-4 py-1 rounded-full text-slate-500 transition';
+            const exportBtn = document.createElement('button');
+            exportBtn.type = 'button';
+            exportBtn.className = 'h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition';
+            exportBtn.textContent = '내보내기 (저장)';
+            exportBtn.addEventListener('click', () => {
+                try {
+                    const payload = {
+                        version: 1,
+                        exportedAt: new Date().toISOString(),
+                        tasks,
+                        categories,
+                        colorMode,
+                        sortDirection,
+                        lastCategory,
+                        lastProject
+                    };
+                    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `todo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('JSON 백업 파일을 다운로드했습니다');
+                } catch {
+                    showToast('백업 파일 생성에 실패했습니다');
                 }
             });
 
-            // 카테고리 탭에서는 FAB 숨김
-            fabAddBtn.classList.toggle('hidden', activeTab === 'categories');
-        }
-
-        function render() {
-            renderHeaderAndNav();
-            mainContent.innerHTML = '';
-            if (activeTab === 'tasks') renderTasksView();
-            else if (activeTab === 'projects') renderProjectsView();
-            else renderCategoriesView();
-        }
-
-        // ==========================================
-        // 8. 바텀 시트 열기/닫기
-        // ==========================================
-        function renderSheetCategoryChips() {
-            sheetCategoryChips.innerHTML = '';
-            categories.forEach(cat => {
-                const isSelected = sheetSelectedCategory === cat.name;
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = `h-9 px-3.5 rounded-full text-xs font-bold flex items-center gap-1.5 border transition ${
-                    isSelected ? 'border-transparent text-white shadow-sm' : 'bg-white text-slate-600 border-slate-200'
-                }`;
-                if (isSelected) {
-                    btn.style.backgroundColor = cat.color;
-                    btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-white"></span>${escapeHtml(cat.name)}`;
-                } else {
-                    btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${cat.color}"></span>${escapeHtml(cat.name)}`;
-                }
-                btn.addEventListener('click', () => {
-                    sheetSelectedCategory = cat.name;
-                    renderSheetCategoryChips();
-                });
-                sheetCategoryChips.appendChild(btn);
+            const importLabel = document.createElement('label');
+            importLabel.className = 'h-10 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center cursor-pointer transition';
+            importLabel.textContent = '가져오기 (복원)';
+            const importInput = document.createElement('input');
+            importInput.type = 'file';
+            importInput.accept = 'application/json,.json';
+            importInput.className = 'hidden';
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                    try {
+                        const parsed = JSON.parse(String(reader.result || '{}'));
+                        if (Array.isArray(parsed.tasks)) tasks = parsed.tasks;
+                        if (Array.isArray(parsed.categories) && parsed.categories.length > 0) categories = parsed.categories;
+                        if (parsed.colorMode === 'sector' || parsed.colorMode === 'status') colorMode = parsed.colorMode;
+                        if (parsed.sortDirection === 'asc' || parsed.sortDirection === 'desc') sortDirection = parsed.sortDirection;
+                        if (typeof parsed.lastCategory === 'string' && parsed.lastCategory.trim()) lastCategory = parsed.lastCategory.trim();
+                        if (typeof parsed.lastProject === 'string') lastProject = parsed.lastProject;
+                        sortTasksByTitle();
+                        saveTasks();
+                        saveCategories();
+                        saveColorMode();
+                        saveSortOrder();
+                        saveLastContext();
+                        render();
+                        showToast('백업 데이터를 복원했습니다');
+                    } catch {
+                        showToast('올바른 JSON 백업 파일이 아닙니다');
+                    }
+                };
+                reader.readAsText(file);
             });
+            importLabel.appendChild(importInput);
+
+            backupGrid.appendChild(exportBtn);
+            backupGrid.appendChild(importLabel);
+            backupCard.appendChild(backupGrid);
+            mainContent.appendChild(backupCard);
         }
-
-        function updateProjectDatalist() {
-            projectDatalist.innerHTML = '';
-            getProjectStats().forEach(p => {
-                const opt = document.createElement('option');
-                opt.value = p.name;
-                projectDatalist.appendChild(opt);
-            });
-        }
-
-        function openTaskSheet(item = null) {
-            taskFormError.classList.add('hidden');
-            updateProjectDatalist();
-
-            if (item) {
-                sheetTitle.textContent = '할 일 수정';
-                continuousBadge.classList.add('hidden');
-                editTaskId.value = item.id;
-                taskTextInput.value = item.text;
-                sheetSelectedCategory = categories.some(c => c.name === item.category) ? item.category : categories[0].name;
-                taskProjectInput.value = item.project || '';
-                deleteTaskBtn.classList.remove('hidden');
-                submitTaskBtn.textContent = '변경사항 저장';
-            } else {
-                sheetTitle.textContent = '새 할 일 추가';
-                continuousBadge.classList.remove('hidden');
-                editTaskId.value = '';
-                taskTextInput.value = '';
-                // 연속 입력 유지: 마지막 사용 카테고리 & 프로젝트 자동 선택
-                sheetSelectedCategory = categories.some(c => c.name === lastCategory) ? lastCategory : categories[0].name;
-                taskProjectInput.value = selectedProjectDetail || lastProject;
-                deleteTaskBtn.classList.add('hidden');
-                submitTaskBtn.textContent = '할 일 추가하기';
-            }
-
-            clearProjectBtn.classList.toggle('hidden', !taskProjectInput.value);
-            renderSheetCategoryChips();
-            taskSheet.classList.add('open');
-            setTimeout(() => taskTextInput.focus(), 180);
-        }
-
-        function closeTaskSheet() {
-            taskSheet.classList.remove('open');
-            taskTextInput.blur();
-        }
-
-        // ==========================================
-        // 9. 이벤트 바인딩
-        // ==========================================
-        bottomNavBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const target = btn.dataset.tab;
-                if (activeTab === target && target === 'projects') {
-                    selectedProjectDetail = null;
-                }
-                activeTab = target;
-                render();
-            });
-        });
-
-        backBtn.addEventListener('click', () => {
-            selectedProjectDetail = null;
-            render();
-        });
-
+// ... existing code ... -->
         colorModeToggleBtn.addEventListener('click', () => {
             colorMode = colorMode === 'sector' ? 'status' : 'sector';
             saveColorMode();
             render();
-            showToast(colorMode === 'sector' ? '섹터(카테고리) 색 강조 모드' : '상태(진행/완료) 색 강조 모드');
+            showToast(colorMode === 'sector' ? '섹터 색 강조 모드' : '상태 색 강조 모드');
         });
 
-        searchToggleBtn.addEventListener('click', () => {
-            isSearchOpen = !isSearchOpen;
-            searchBarWrap.classList.toggle('hidden', !isSearchOpen);
-            if (isSearchOpen) searchInput.focus();
-            else {
-                searchQuery = '';
-                searchInput.value = '';
-                clearSearchBtn.classList.add('hidden');
-                render();
-            }
-        });
-
-        searchInput.addEventListener('input', () => {
-            searchQuery = searchInput.value;
-            clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        sortOrderToggleBtn.addEventListener('click', () => {
+            sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            saveSortOrder();
+            sortTasksByTitle();
+            saveTasks();
             render();
+            showToast(sortDirection === 'asc' ? '제목 오름차순(A-Z) 정렬' : '제목 내림차순(Z-A) 정렬');
         });
-
-        clearSearchBtn.addEventListener('click', () => {
-            searchQuery = '';
-            searchInput.value = '';
-            clearSearchBtn.classList.add('hidden');
-            render();
-            searchInput.focus();
-        });
-
-        fabAddBtn.addEventListener('click', () => openTaskSheet(null));
-        closeSheetBtn.addEventListener('click', closeTaskSheet);
-        taskSheet.addEventListener('click', (e) => {
-            if (e.target === taskSheet) closeTaskSheet();
-        });
-
-        taskProjectInput.addEventListener('input', () => {
-            clearProjectBtn.classList.toggle('hidden', !taskProjectInput.value);
-        });
-        clearProjectBtn.addEventListener('click', () => {
-            taskProjectInput.value = '';
-            clearProjectBtn.classList.add('hidden');
-            taskProjectInput.focus();
-        });
-
-        taskForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const text = taskTextInput.value.trim();
-            if (!text) {
-                taskFormError.classList.remove('hidden');
-                taskTextInput.focus();
-                return;
-            }
-            const project = taskProjectInput.value.trim();
-            const id = editTaskId.value;
-
+// ... existing code ... -->
             if (id) {
                 tasks = tasks.map(t => t.id === id ? { ...t, text, category: sheetSelectedCategory, project } : t);
+                sortTasksByTitle();
                 saveTasks();
-                showToast('할 일이 수정되었습니다');
+                showToast('수정됨 · 제목순 자동정렬 적용');
             } else {
                 tasks.unshift({
                     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -1165,33 +260,16 @@
                     project,
                     createdAt: Date.now()
                 });
+                sortTasksByTitle();
                 saveTasks();
                 // 연속 입력 컨텍스트 저장
                 lastCategory = sheetSelectedCategory;
                 lastProject = project;
                 saveLastContext();
-                showToast('새 할 일이 추가되었습니다');
+                showToast('추가됨 · 제목순 자동정렬 적용');
             }
 
             closeTaskSheet();
             render();
         });
-
-        deleteTaskBtn.addEventListener('click', () => {
-            const id = editTaskId.value;
-            if (!id) return;
-            tasks = tasks.filter(t => t.id !== id);
-            saveTasks();
-            closeTaskSheet();
-            render();
-            showToast('할 일이 삭제되었습니다');
-        });
-
-        // 앱 초기화
-        window.addEventListener('DOMContentLoaded', () => {
-            loadData();
-            render();
-        });
-    </script>
-</body>
-</html>
+// ... existing code ... -->
